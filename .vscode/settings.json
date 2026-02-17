@@ -9,7 +9,7 @@
     "other": "on",
     "strings": "off"
   },
-  "editor.hover.enabled": true,
+  "editor.hover.enabled": "on",
   "editor.parameterHints.enabled": true,
   "editor.suggest.snippetsPreventQuickSuggestions": false,
   "html.suggest.html5": false,
