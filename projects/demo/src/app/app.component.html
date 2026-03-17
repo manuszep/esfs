@@ -1,17 +1,15 @@
-<form class="card" [esfsFormGroup]="form">
-  <esfs-field name="text"></esfs-field>
-  <esfs-field name="checkbox"></esfs-field>
-  <esfs-field name="checkbox2"></esfs-field>
-  <esfs-field name="dropdown"></esfs-field>
-  <esfs-field name="number"></esfs-field>
-  <esfs-field name="address"></esfs-field>
-  <esfs-field name="date"></esfs-field>
-  <esfs-field name="phone"></esfs-field>
-  <esfs-field name="radio"></esfs-field>
+<nav class="main-nav">
+  <a routerLink="/overview" routerLinkActive="active">Overview</a>
+  <a routerLink="/text" routerLinkActive="active">Text</a>
+  <a routerLink="/number" routerLinkActive="active">Number</a>
+  <a routerLink="/checkbox" routerLinkActive="active">Checkbox</a>
+  <a routerLink="/radio" routerLinkActive="active">Radio</a>
+  <a routerLink="/dropdown" routerLinkActive="active">Dropdown</a>
+  <a routerLink="/date" routerLinkActive="active">Date</a>
+  <a routerLink="/phone" routerLinkActive="active">Phone</a>
+  <a routerLink="/address" routerLinkActive="active">Address</a>
+</nav>
 
-  <button (click)="handleButtonClick()">Change config</button>
-</form>
-
-<div class="card">
-  <code><pre>{{ form.value | json }}</pre></code>
+<div class="content">
+  <router-outlet></router-outlet>
 </div>

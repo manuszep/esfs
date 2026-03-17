@@ -1,15 +1,20 @@
 <esfs-layout
-  class="esfs-field-checkbox"
-  [class.esfs-field-checkbox--toggle]="control.style() === 'toggle'"
-  [id]="control.guid"
-  [disabled]="control.disabled"
-  [label]="control.label() ? label() : ''"
-  [hasError]="!!error()"
+  [id]="name()"
+  [disabled]="fieldState().disabled()"
+  [label]="resolvedLabel() | translate"
+  [required]="meta().required ?? false"
+  [hasError]="showError()"
+  [errorMessage]="errorMessage()"
+  [value]="value()"
   [canTypeIn]="false"
-  [value]="control.value">
+  [class.esfs-field-checkbox--toggle]="style() === 'toggle'"
+  class="esfs-field-checkbox"
+>
   <input
-    [id]="control.guid"
+    [id]="name()"
     type="checkbox"
-    [formControl]="control"
-    (change)="handleChange($any($event))" />
+    [checked]="value()"
+    [disabled]="fieldState().disabled()"
+    (change)="handleChange($any($event.target).checked)"
+  />
 </esfs-layout>

@@ -1,5 +1,106 @@
 import { AbstractControl, ValidationErrors, Validators } from '@angular/forms';
+import {
+  applyWhenValue,
+  email as sfEmail,
+  max as sfMax,
+  maxLength as sfMaxLength,
+  min as sfMin,
+  minLength as sfMinLength,
+  pattern as sfPattern,
+  required as sfRequired,
+  SchemaPath,
+} from '@angular/forms/signals';
 import { esfsDateConvertHtmlToJs, esfsDateIsValid } from './tools';
+
+// ---------------------------------------------------------------------------
+// Null-safe Signal Forms validator wrappers
+//
+// Angular's built-in minLength / maxLength require ValueWithLengthOrSize which
+// excludes null. These wrappers use applyWhenValue to narrow null away first,
+// so you can write:
+//
+//   esfsMinLength(s.firstName, 3)   ← no cast needed
+//
+// instead of:
+//
+//   minLength(s.firstName as any, 3)
+// ---------------------------------------------------------------------------
+
+/** Null-safe wrapper for Signal Forms `required`. */
+export function esfsRequired<TValue>(
+  path: SchemaPath<TValue | null>
+): void {
+  sfRequired(path as SchemaPath<TValue | null>);
+}
+
+/** Null-safe wrapper for Signal Forms `minLength`. Skips validation when value is null. */
+export function esfsMinLength(
+  path: SchemaPath<string | null>,
+  length: number
+): void {
+  applyWhenValue(
+    path,
+    (v): v is string => v !== null,
+    (s) => sfMinLength(s, length)
+  );
+}
+
+/** Null-safe wrapper for Signal Forms `maxLength`. Skips validation when value is null. */
+export function esfsMaxLength(
+  path: SchemaPath<string | null>,
+  length: number
+): void {
+  applyWhenValue(
+    path,
+    (v): v is string => v !== null,
+    (s) => sfMaxLength(s, length)
+  );
+}
+
+/** Null-safe wrapper for Signal Forms `min`. Skips validation when value is null. */
+export function esfsMin(
+  path: SchemaPath<number | null>,
+  minValue: number
+): void {
+  applyWhenValue(
+    path,
+    (v): v is number => v !== null,
+    (s) => sfMin(s, minValue)
+  );
+}
+
+/** Null-safe wrapper for Signal Forms `max`. Skips validation when value is null. */
+export function esfsMax(
+  path: SchemaPath<number | null>,
+  maxValue: number
+): void {
+  applyWhenValue(
+    path,
+    (v): v is number => v !== null,
+    (s) => sfMax(s, maxValue)
+  );
+}
+
+/** Null-safe wrapper for Signal Forms `email`. Skips validation when value is null. */
+export function esfsEmail(path: SchemaPath<string | null>): void {
+  applyWhenValue(
+    path,
+    (v): v is string => v !== null,
+    (s) => sfEmail(s)
+  );
+}
+
+/** Null-safe wrapper for Signal Forms `pattern`. Skips validation when value is null. */
+export function esfsPattern(
+  path: SchemaPath<string | null>,
+  patternValue: RegExp
+): void {
+  applyWhenValue(
+    path,
+    (v): v is string => v !== null,
+    (s) => sfPattern(s, patternValue)
+  );
+}
 
 interface IEsfsValidationErrorData extends ValidationErrors {
   error: string;

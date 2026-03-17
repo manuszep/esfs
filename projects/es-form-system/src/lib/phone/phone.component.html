@@ -1,18 +1,32 @@
 <esfs-layout
   class="esfs-phone"
-  [id]="control.guid"
-  [disabled]="control.disabled"
-  [iconBefore]="control.iconBefore()"
-  [iconAfter]="control.iconAfter()"
-  [label]="control.label() ? label() : ''"
-  [textBefore]="control.textBefore() ? textBefore() : ''"
-  [textAfter]="control.textAfter() ? textAfter() : ''"
-  [hasError]="!!error()"
+  [id]="name()"
+  [disabled]="fieldState().disabled()"
+  [label]="resolvedLabel() | translate"
+  [required]="meta().required ?? false"
+  [hasError]="showError()"
+  [errorMessage]="errorMessage()"
   [multiFields]="true"
-  [value]="control.value"
-  >
-  <form [esfsFormGroup]="subForm">
-    <esfs-dropdown name="code" [control]="codeField" [form]="subForm" (esfsChange)="handleChange($event)"></esfs-dropdown>
-    <esfs-number name="number" [control]="numberField" [form]="subForm" (esfsBlur)="handleBlur()"></esfs-number>
-  </form>
+  [value]="value() ?? ''"
+>
+  <!-- Country code dropdown -->
+  <esfs-dropdown
+    class="esfs-phone__code"
+    [field]="$any(subFields.countryCode)"
+    name="countryCode"
+    [keyPrefix]="subKeyPrefix()"
+    [meta]="$any(countryCodeMeta())"
+    (esfsChange)="handleSubFieldChange()"
+  />
+
+  <!-- Local number input -->
+  <esfs-text
+    class="esfs-phone__number"
+    [field]="$any(subFields.localNumber)"
+    name="localNumber"
+    [keyPrefix]="subKeyPrefix()"
+    [meta]="localNumberMeta()"
+    (esfsChange)="handleSubFieldChange()"
+    (esfsBlur)="handleBlur()"
+  />
 </esfs-layout>

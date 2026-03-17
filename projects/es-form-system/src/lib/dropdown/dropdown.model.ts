@@ -1,64 +1,33 @@
-import { signal, WritableSignal } from '@angular/core';
-
-import { EsfsFormControl } from '../_common/form-control';
-import {
-  IEsfsFieldType,
-  IEsfsSignalConfigToSimpleConfig,
-} from '../_common/types';
 import { Observable, of } from 'rxjs';
+import { IEsfsFieldMeta } from '../_common/types';
 
-export type IEsfsFormControlDropdownConfig<TValue = null> = Partial<
-  IEsfsSignalConfigToSimpleConfig<EsfsFormControlDropdownBase<TValue>>
-> & {
-  options?:
-    | Observable<IEsfsDropdownOption<TValue>[]>
-    | IEsfsDropdownOption<TValue>[];
-};
-
-export interface IEsfsDropdownOption<TValue = null> {
+export interface IEsfsDropdownOption<TValue = string> {
   label: string;
   value: TValue;
 }
 
-export abstract class EsfsFormControlDropdownBase<
-  TValue = string | null
-> extends EsfsFormControl<TValue> {
-  public override fieldType: IEsfsFieldType = 'dropdown';
+/**
+ * Per-field metadata for dropdown/select inputs.
+ * Passed via the `meta` input on `<esfs-dropdown>`.
+ */
+export interface IEsfsDropdownMeta<TValue = string> extends IEsfsFieldMeta {
+  /** The list of dropdown options (static array or observable). */
+  options?: Observable<IEsfsDropdownOption<TValue>[]> | IEsfsDropdownOption<TValue>[];
 
-  searchable: WritableSignal<boolean> = signal(false);
-  clearable: WritableSignal<boolean> = signal(false);
-  textBefore: WritableSignal<boolean> = signal(false);
-  textAfter: WritableSignal<boolean> = signal(false);
-  iconBefore: WritableSignal<string | false> = signal(false);
-  iconAfter: WritableSignal<string | false> = signal(false);
-  options!: Observable<IEsfsDropdownOption<TValue>[]>;
-  compareOptionsToValue: WritableSignal<
-    (option: IEsfsDropdownOption<TValue>, value: any) => boolean
-  > = signal(
-    (option: IEsfsDropdownOption<TValue>, value: any) =>
-      JSON.stringify(option.value) === JSON.stringify(value)
-  );
+  /** Enable search/filter within the dropdown. */
+  searchable?: boolean;
 
-  constructor(value: TValue, config?: IEsfsFormControlDropdownConfig<TValue>) {
-    super(value, config ?? {});
+  /** Show a clear (×) button. */
+  clearable?: boolean;
 
-    this.setupValidators();
-    this.updateConfig(config);
-  }
+  /** Custom comparator to match an option to the current value. */
+  compareOptionsToValue?: (option: IEsfsDropdownOption<TValue>, value: TValue | null) => boolean;
+}
 
-  public override updateConfig(
-    config?: IEsfsFormControlDropdownConfig<TValue>
-  ): void {
-    const observableOptions = Array.isArray(config?.options)
-      ? of(config.options)
-      : config?.options;
-
-    super.updateConfig(config);
-
-    this.options = observableOptions ?? of([]);
-  }
-
-  protected override getExcludedFieldsFromAutoMapper(): string[] {
-    return ['options'];
-  }
+/** Normalise options to an Observable. */
+export function normaliseDropdownOptions<TValue>(
+  options?: Observable<IEsfsDropdownOption<TValue>[]> | IEsfsDropdownOption<TValue>[]
+): Observable<IEsfsDropdownOption<TValue>[]> {
+  if (!options) return of([]);
+  return Array.isArray(options) ? of(options) : options;
 }

@@ -1,24 +1,28 @@
 <esfs-layout
-  [id]="control.guid"
-  [disabled]="control.disabled"
-  [iconBefore]="control.iconBefore()"
-  [iconAfter]="control.iconAfter()"
-  [label]="control.label() ? label() : ''"
-  [textBefore]="control.textBefore() ? textBefore() : ''"
-  [textAfter]="control.textAfter() ? textAfter() : ''"
-  [hasError]="!!error()"
-  [value]="control.value"
-  >
+  [id]="name()"
+  [disabled]="fieldState().disabled()"
+  [iconBefore]="iconBefore()"
+  [iconAfter]="iconAfter()"
+  [label]="resolvedLabel() | translate"
+  [textBefore]="showTextBefore() ? textBeforeLabel() : ''"
+  [textAfter]="showTextAfter() ? textAfterLabel() : ''"
+  [required]="meta().required ?? false"
+  [hasError]="showError()"
+  [errorMessage]="errorMessage()"
+  [value]="value() ?? ''"
+>
   <input
     #numberInput
-    [id]="control.guid"
-    type="number"
+    [id]="name()"
+    type="text"
+    inputmode="decimal"
     step="any"
-    [formControl]="control"
-    [placeholder]="placeholder() | translate"
+    [value]="value() ?? ''"
+    [disabled]="fieldState().disabled()"
+    [placeholder]="resolvedPlaceholder() | translate"
     (input)="handleInput($event)"
-    (change)="handleChange($any($event))"
+    (beforeinput)="handleBeforeInput($event)"
     (blur)="handleBlur()"
-    (focus)="handleFocus()">
+    (focus)="handleFocus()"
+  >
 </esfs-layout>
-

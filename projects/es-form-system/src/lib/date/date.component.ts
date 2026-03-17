@@ -1,60 +1,52 @@
-import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  Signal,
-  signal,
+  model,
   ViewEncapsulation,
 } from '@angular/core';
-import { ReactiveFormsModule, ValueChangeEvent } from '@angular/forms';
-
-import { EsfsFieldComponentBase } from '../_common/field.component';
-
-import { EsfsFormControlDateBase } from './date.model';
-import { EsfsLayoutComponent } from '../_layout/layout.component';
 import { TranslateModule } from '@ngx-translate/core';
 
-export class EsfsFormControlDate extends EsfsFormControlDateBase {
-  override fieldComponent = EsfsDateComponent;
-}
+import { EsfsFieldBaseDirective } from '../_common/esfs-field-base.directive';
+import { EsfsLayoutComponent } from '../_layout/layout.component';
+import { IEsfsDateMeta } from './date.model';
 
 @Component({
   selector: 'esfs-date',
   templateUrl: './date.component.html',
   styleUrl: './date.component.scss',
-  imports: [
-    CommonModule,
-    ReactiveFormsModule,
-    TranslateModule,
-    EsfsLayoutComponent,
-  ],
+  imports: [TranslateModule, EsfsLayoutComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
 })
-export class EsfsDateComponent extends EsfsFieldComponentBase<
-  string,
-  EsfsFormControlDate
-> {
-  public minDate: Signal<string> = signal<string>('');
-  public maxDate: Signal<string> = signal<string>('');
+export class EsfsDateComponent extends EsfsFieldBaseDirective<string | null> {
+  readonly value = model<string | null>(null);
 
-  protected override setup(): void {
-    super.setup();
+  readonly fieldState = computed(() => this.field()());
+  readonly dateMeta = computed(() => this.meta() as IEsfsDateMeta);
 
-    this.minDate = computed(() => {
-      const min = this.control.min();
-      return min ? min.toISOString().split('T')[0] : '';
-    });
 
-    this.maxDate = computed(() => {
-      const max = this.control.max();
-      return max ? max.toISOString().split('T')[0] : '';
-    });
+  readonly minDate = computed(() => {
+    const min = this.dateMeta().min;
+    if (!min) return '';
+    const d = min instanceof Date ? min : new Date(min);
+    return d.toISOString().split('T')[0];
+  });
+
+  readonly maxDate = computed(() => {
+    const max = this.dateMeta().max;
+    if (!max) return '';
+    const d = max instanceof Date ? max : new Date(max);
+    return d.toISOString().split('T')[0];
+  });
+
+  constructor() {
+    super();
+    this._initValueSync();
   }
 
-  handleChange(event: ValueChangeEvent<string>): void {
-    this.esfsChange.emit(event.value);
+  handleChange(): void {
+    this.esfsChange.emit(this.value());
   }
 
   handleBlur(): void {

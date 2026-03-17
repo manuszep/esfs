@@ -1,0 +1,25 @@
+<div class="card actions">
+  <h3>Actions</h3>
+  <div class="row">
+    <button type="button" (click)="toggleKeyPrefix()">Toggle Key Prefix ({{ myForm.keyPrefix() }})</button>
+    <button type="button" (click)="toggleTextLabel()">Toggle Text Label</button>
+    <button type="button" (click)="toggleTextIcon()">Toggle Text Icon</button>
+  </div>
+</div>
+
+<form class="card">
+  @for (key of fieldKeys; track key) {
+    <esfs-field
+      [field]="$any(myForm.fields)[key]"
+      [name]="key"
+      [keyPrefix]="myForm.keyPrefix()"
+      [meta]="$any(myForm.meta)[key]"
+    />
+  }
+
+  <button type="submit">Submit</button>
+</form>
+
+<div class="card">
+  <code><pre>{{ myForm.model() | json }}</pre></code>
+</div>

@@ -1,0 +1,28 @@
+.test-page {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 2rem;
+  
+  .panel {
+    padding: 1.5rem;
+    border-radius: 8px;
+    box-shadow: 0 0 10px rgba(0,0,0,0.05);
+
+    h2 { margin-top: 0; }
+  }
+
+  .config-panel {
+    form {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+  }
+
+  .field-wrapper {
+    padding: 2rem;
+    border: 1px dashed #ccc;
+    border-radius: 4px;
+    margin-bottom: 2rem;
+  }
+}

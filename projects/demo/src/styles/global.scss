@@ -1,7 +1,7 @@
-@import "./variables.scss";
+@use "./variables.scss";
 
 body {
-  background-color: $color-background;
+  background-color: variables.$color-background;
   height: 100%;
   overflow-x: hidden;
   color: #fff;

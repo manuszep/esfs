@@ -1,0 +1,31 @@
+<div class="test-page">
+  <div class="panel config-panel">
+    <h2>Configuration</h2>
+    <form>
+      @for (key of configKeys; track key) {
+        <esfs-field
+          [field]="$any(configForm.fields)[key]"
+          [name]="key"
+          [meta]="$any(configForm.meta)[key]"
+        />
+      }
+    </form>
+    <pre>{{ configModel() | json }}</pre>
+  </div>
+
+  <div class="panel target-panel">
+    <h2>Target Field</h2>
+    <div class="field-wrapper">
+      <esfs-field
+        [field]="targetForm.fields.numberField"
+        name="numberField"
+        [meta]="$any(targetFieldMeta())"
+      />
+    </div>
+    
+    <div class="model-preview">
+      <h3>Model Value</h3>
+      <pre>{{ targetModel() | json }}</pre>
+    </div>
+  </div>
+</div>

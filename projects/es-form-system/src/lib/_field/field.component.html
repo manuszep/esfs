@@ -1,20 +1,6 @@
-<div class="esfs-field">
-  {{ control.fieldComponent | json }}
+@if (fieldComponent()) {
   <ng-container
-    #fieldContainer
-    [ngComponentOutlet]="control.fieldComponent"
-    [ngComponentOutletInputs]="{
-      name: name,
-      form: form,
-      control: control,
-      esfsChange: esfsChange,
-      esfsBlur: esfsBlur
-    }">
-  </ng-container>
-
-  @if (control.errors && (control.dirty || control.touched)) {
-    <div class="esfs-field__error">
-      {{ control.errors | esfsFormError : control.keyPrefix() + '.ERROR' }}
-    </div>
-  }
-</div>
+    [ngComponentOutlet]="fieldComponent()!"
+    [ngComponentOutletInputs]="componentInputs()"
+  />
+}

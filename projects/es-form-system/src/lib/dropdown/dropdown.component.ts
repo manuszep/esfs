@@ -1,144 +1,117 @@
-import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
-  ChangeDetectorRef,
   Component,
+  computed,
+  DestroyRef,
+  inject,
+  model,
+  OnInit,
   signal,
   ViewEncapsulation,
 } from '@angular/core';
-import { ReactiveFormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { combineLatestWith, takeUntil } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
+import { EsfsFieldBaseDirective } from '../_common/esfs-field-base.directive';
 import { EsfsLayoutComponent } from '../_layout/layout.component';
-import { EsfsFieldComponentBase } from '../_common/field.component';
-
-import {
-  EsfsFormControlDropdownBase,
-  IEsfsDropdownOption,
-} from './dropdown.model';
-import { EsfsFormControlText } from '../text';
-import { EsfsFormGroup } from '../_common';
-import { esfsValidateDropdown } from './dropdown.validator';
-
-export class EsfsFormControlDropdown<
-  TValue = string | null
-> extends EsfsFormControlDropdownBase<TValue> {
-  override fieldComponent = EsfsDropdownComponent<TValue>;
-}
+import { IEsfsDropdownMeta, IEsfsDropdownOption, normaliseDropdownOptions } from './dropdown.model';
 
 @Component({
   selector: 'esfs-dropdown',
   templateUrl: './dropdown.component.html',
   styleUrl: './dropdown.component.scss',
-  imports: [
-    CommonModule,
-    ReactiveFormsModule,
-    TranslateModule,
-    EsfsLayoutComponent,
-  ],
+  imports: [TranslateModule, EsfsLayoutComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
 })
-export class EsfsDropdownComponent<
-  TValue = string | null
-> extends EsfsFieldComponentBase<TValue, EsfsFormControlDropdown<TValue>> {
-  public searchControl: EsfsFormControlText<string>;
-  public searchForm: EsfsFormGroup;
-  public filteredOptions = signal<IEsfsDropdownOption<TValue>[]>([]);
-  public selectedValue = signal<string>('');
+export class EsfsDropdownComponent<TValue = string | null> extends EsfsFieldBaseDirective<TValue | null> implements OnInit {
+  readonly value = model<TValue | null>(null);
 
-  constructor(
-    protected override readonly _cdRef: ChangeDetectorRef,
-    private readonly translateService: TranslateService
-  ) {
-    super(_cdRef);
+  readonly fieldState = computed(() => this.field()());
+  readonly dropdownMeta = computed(() => this.meta() as IEsfsDropdownMeta<TValue>);
 
-    this.searchControl = new EsfsFormControlText<string>('', {});
-    this.searchForm = new EsfsFormGroup({
-      search: this.searchControl,
-    });
+  readonly searchable = computed(() => this.dropdownMeta().searchable ?? false);
+  readonly clearable = computed(() => this.dropdownMeta().clearable ?? false);
+
+  readonly allOptions = signal<IEsfsDropdownOption<TValue>[]>([]);
+  readonly filteredOptions = signal<IEsfsDropdownOption<TValue>[]>([]);
+  readonly searchText = signal<string>('');
+  readonly selectedLabel = signal<string>('');
+
+  private readonly destroyRef = inject(DestroyRef);
+
+  /** Whether to show the placeholder (meta.placeholder !== false). */
+  override readonly showPlaceholder = signal(true);
+
+  /**
+   * Resolved placeholder string:
+   * - If meta.placeholder is a string → use it directly
+   * - If meta.placeholder is true/undefined → use the translation key
+   * - If meta.placeholder is false → empty string
+   */
+  override readonly resolvedPlaceholder = computed(() => {
+    const ph = this.meta().placeholder;
+
+    if (typeof ph === 'string') return ph;
+
+    return this.placeholderKey();
+  });
+
+  constructor(private readonly translateService: TranslateService) {
+    super();
+    this._initValueSync();
   }
 
-  public override setup(): void {
-    super.setup();
-
-    this.control.addValidators(
-      esfsValidateDropdown(this.searchControl, this.filteredOptions)
-    );
-
-    this.control.options
-      .pipe(takeUntil(this._unsubscribe))
+  ngOnInit(): void {
+    normaliseDropdownOptions<TValue>(this.dropdownMeta().options)
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((options) => {
+        this.allOptions.set(options);
         this.filteredOptions.set(options);
-        this.searchForm.get('search')?.setValue('', { emitEvent: false });
-
-        if (
-          this.control.value !== null &&
-          typeof this.control.value !== 'undefined'
-        ) {
-          const valueComparator =
-            this.control.compareOptionsToValue() ??
-            ((option: any, value: any) => option.value === value);
-          const matchingOption = options.find((option) =>
-            valueComparator(option, this.control.value)
-          )?.label;
-          const value = this.translateService.instant(matchingOption ?? '');
-
-          this.searchForm.get('search')?.setValue(value, { emitEvent: false });
-          this.selectedValue.set(value);
-        }
+        this._syncSelectedLabel(options);
       });
+  }
 
-    // Create a combined observable of the search form value and the dropdown options
-    this.searchForm
-      .get('search')
-      ?.valueChanges.pipe(
-        combineLatestWith(this.control.options),
-        takeUntil(this._unsubscribe)
+  private _syncSelectedLabel(options: IEsfsDropdownOption<TValue>[]): void {
+    const currentValue = this.value();
+    if (currentValue === null || currentValue === undefined) {
+      this.selectedLabel.set('');
+      return;
+    }
+    const comparator = this.dropdownMeta().compareOptionsToValue
+      ?? ((opt: IEsfsDropdownOption<TValue>, val: TValue | null) => JSON.stringify(opt.value) === JSON.stringify(val));
+    const match = options.find((opt) => comparator(opt, currentValue));
+    this.selectedLabel.set(match ? this.translateService.instant(match.label) : '');
+  }
+
+  handleSearch(searchValue: string): void {
+    this.searchText.set(searchValue);
+    const lower = searchValue.toLowerCase();
+    this.filteredOptions.set(
+      this.allOptions().filter((opt) =>
+        this.translateService.instant(opt.label).toLowerCase().includes(lower)
       )
-      .subscribe(([search, options]) => {
-        let filteredOptions = options;
-        if (!!search) {
-          // Filter the options based on the search value
-          filteredOptions = options.filter((option) => {
-            const translatedOption = this.translateService.instant(
-              option.label
-            );
-
-            return translatedOption
-              .toLowerCase()
-              .includes(search.toLowerCase());
-          });
-        }
-
-        // Update the dropdown options with the filtered options
-        this.filteredOptions.set(filteredOptions);
-      });
+    );
   }
 
-  public handleSelectOption(option: IEsfsDropdownOption<TValue>): void {
-    const value = this.translateService.instant(option.label);
-
-    this.searchForm.get('search')?.setValue(value, { emitEvent: false });
-    this.selectedValue.set(value);
-    this.control.setValue(option.value);
-    this.esfsBlur.emit();
+  handleSelectOption(option: IEsfsDropdownOption<TValue>): void {
+    const label = this.translateService.instant(option.label);
+    this.selectedLabel.set(label);
+    this.searchText.set(label);
+    this.value.set(option.value);
     this.esfsChange.emit(option.value);
+    this.esfsBlur.emit();
   }
 
-  public handleSearchInput(): void {
-    this.control.setValue(null);
+  handleClear(): void {
+    this.value.set(null);
+    this.searchText.set('');
+    this.selectedLabel.set('');
+    this.filteredOptions.set(this.allOptions());
+    this.esfsChange.emit(null);
   }
 
   handleBlur(): void {
     this.esfsBlur.emit();
-
-    const searchField = this.searchForm.get('search');
-
-    if (searchField?.dirty || searchField?.touched) {
-      this.control.markAsDirty();
-      this.control.markAsTouched();
-    }
   }
 }

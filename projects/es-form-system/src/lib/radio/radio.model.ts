@@ -1,51 +1,27 @@
-import { signal, WritableSignal } from '@angular/core';
-
-import { EsfsFormControl } from '../_common/form-control';
-import {
-  IEsfsFieldType,
-  IEsfsSignalConfigToSimpleConfig,
-} from '../_common/types';
 import { Observable, of } from 'rxjs';
+import { IEsfsFieldMeta } from '../_common/types';
 
-export type IEsfsFormControlRadioConfig<TValue = string> = Partial<
-  IEsfsSignalConfigToSimpleConfig<EsfsFormControlRadioBase<TValue>>
-> & {
-  options?: Observable<IEsfsRadioOption<TValue>[]> | IEsfsRadioOption<TValue>[];
-};
-
-export interface IEsfsRadioOption<TValue = null> {
+export interface IEsfsRadioOption<TValue = string> {
   label: string;
   value: TValue;
 }
 
-export abstract class EsfsFormControlRadioBase<
-  TValue = string | null
-> extends EsfsFormControl<TValue> {
-  public override fieldType: IEsfsFieldType = 'radio';
+/**
+ * Per-field metadata for radio button groups.
+ * Passed via the `meta` input on `<esfs-radio>`.
+ */
+export interface IEsfsRadioMeta<TValue = string> extends IEsfsFieldMeta {
+  /** The list of radio options (static array or observable). */
+  options?: Observable<IEsfsRadioOption<TValue>[]> | IEsfsRadioOption<TValue>[];
 
-  buttonStyle: WritableSignal<boolean> = signal(false);
-  options!: Observable<IEsfsRadioOption<TValue>[]>;
+  /** Render options as buttons instead of classic radio inputs. */
+  buttonStyle?: boolean;
+}
 
-  constructor(value: TValue, config?: IEsfsFormControlRadioConfig<TValue>) {
-    super(value, config ?? {});
-
-    this.setupValidators();
-    this.updateConfig(config);
-  }
-
-  public override updateConfig(
-    config?: IEsfsFormControlRadioConfig<TValue>
-  ): void {
-    const observableOptions = Array.isArray(config?.options)
-      ? of(config.options)
-      : config?.options;
-
-    super.updateConfig(config);
-
-    this.options = observableOptions ?? of([]);
-  }
-
-  protected override getExcludedFieldsFromAutoMapper(): string[] {
-    return ['options'];
-  }
+/** Normalise options to an Observable. */
+export function normaliseRadioOptions<TValue>(
+  options?: Observable<IEsfsRadioOption<TValue>[]> | IEsfsRadioOption<TValue>[]
+): Observable<IEsfsRadioOption<TValue>[]> {
+  if (!options) return of([]);
+  return Array.isArray(options) ? of(options) : options;
 }

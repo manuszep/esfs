@@ -1,36 +1,38 @@
 import { Pipe, PipeTransform } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
-import { ValidationErrors } from '@angular/forms';
 
-import { IEsfsValidationError } from './validators';
-
+/**
+ * Formats a Signal Forms validation error key into a translated string.
+ *
+ * Input: a validation error type string (e.g. 'required', 'min', 'email')
+ * as returned by `fieldState().errors()[0]?.type`.
+ *
+ * Translation key lookup order:
+ *  1. `${prefix}.${errorType}` (field-scoped, e.g. 'USER.FIRSTNAME.REQUIRED')
+ *  2. `${errorType}` (global fallback, e.g. 'REQUIRED')
+ */
 @Pipe({
   name: 'esfsFormError',
 })
 export class EsfsFormErrorPipe implements PipeTransform {
   constructor(private readonly translateService: TranslateService) {}
 
-  transform(
-    value: IEsfsValidationError | ValidationErrors | undefined,
-    prefix?: string
-  ): string {
-    if (!value) {
+  transform(errorType: string | null | undefined, prefix?: string): string {
+    if (!errorType) {
       return '';
     }
 
-    const prefixedKey = `${prefix}.${value.error}`.toUpperCase();
+    const key = errorType.toUpperCase();
+    const prefixedKey = prefix ? `${prefix}.${key}` : null;
 
-    const prefixedTranslation = prefix
-      ? this.translateService.instant(prefixedKey, value.params)
-      : undefined;
-
-    if (!prefixedTranslation) {
-      return this.translateService.instant(
-        value.error.toUpperCase(),
-        value.params
-      );
+    if (prefixedKey) {
+      const prefixedTranslation = this.translateService.instant(prefixedKey);
+      // instant() returns the key itself when not found — treat that as a miss
+      if (prefixedTranslation !== prefixedKey) {
+        return prefixedTranslation;
+      }
     }
 
-    return prefixedTranslation;
+    return this.translateService.instant(key);
   }
 }

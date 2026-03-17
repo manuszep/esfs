@@ -1,8 +1,9 @@
 .esfs-phone {
-  form {
+  > .esfs-layout > .esfs-layout__control {
     display: flex;
+    gap: var(--esfs-spacing);
 
-    esfs-number {
+    .esfs-phone__number {
       flex-grow: 1;
     }
   }

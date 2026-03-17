@@ -1,119 +1,107 @@
-import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
-  inject,
+  computed,
+  effect,
+  model,
+  signal,
+  untracked,
   ViewEncapsulation,
 } from '@angular/core';
-import { ReactiveFormsModule } from '@angular/forms';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { disabled, form } from '@angular/forms/signals';
 import { TranslateModule } from '@ngx-translate/core';
 
-import { EsfsFieldComponentBase } from '../_common/field.component';
+import { EsfsFieldBaseDirective } from '../_common/esfs-field-base.directive';
 import { EsfsLayoutComponent } from '../_layout/layout.component';
-import { EsfsDropdownComponent, EsfsFormControlDropdown } from '../dropdown';
-import { EsfsFormGroup, EsfsFormGroupDirective } from '../_common';
-
-import { EsfsFormControlPhoneBase } from './phone.model';
+import { IEsfsPhoneMeta } from './phone.model';
 import { esfsPhoneCountries } from '../_common/countries';
-import { EsfsFormControlNumber, EsfsNumberComponent } from '../number';
+import { IEsfsFieldMeta } from '../_common/types';
+import { IEsfsDropdownMeta } from '../dropdown/dropdown.model';
+import { EsfsDropdownComponent } from '../dropdown/dropdown.component';
+import { EsfsTextComponent } from '../text/text.component';
 
-export class EsfsFormControlPhone extends EsfsFormControlPhoneBase {
-  override fieldComponent = EsfsPhoneComponent;
+/** Internal phone value format: "countryCode/localNumber" e.g. "+32/123456789" */
+export type IEsfsPhoneValue = string | null;
+
+interface PhoneSubModel {
+  countryCode: string | null;
+  localNumber: string | null;
 }
 
 @Component({
   selector: 'esfs-phone',
   templateUrl: './phone.component.html',
   styleUrl: './phone.component.scss',
-  imports: [
-    CommonModule,
-    ReactiveFormsModule,
-    TranslateModule,
-    EsfsLayoutComponent,
-    EsfsFormGroupDirective,
-    EsfsNumberComponent,
-    EsfsDropdownComponent,
-  ],
+  imports: [TranslateModule, EsfsLayoutComponent, EsfsDropdownComponent, EsfsTextComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
 })
-export class EsfsPhoneComponent extends EsfsFieldComponentBase<
-  string | null,
-  EsfsFormControlPhone
-> {
-  public codeField = new EsfsFormControlDropdown(null, {
-    label: false,
-    options: esfsPhoneCountries.map((country) => ({
-      label: `COUNTRY.${country.code}`,
-      value: country.number,
-    })),
-    required: false,
+export class EsfsPhoneComponent extends EsfsFieldBaseDirective<IEsfsPhoneValue> {
+  readonly value = model<IEsfsPhoneValue>(null);
+
+  readonly fieldState = computed(() => this.field()());
+  readonly phoneMeta = computed(() => this.meta() as IEsfsPhoneMeta);
+
+  /** Sub-field translation key prefix: e.g. 'USER.PHONE' */
+  readonly subKeyPrefix = computed(() => {
+    const prefix = this.keyPrefix();
+    const name = this.name().toUpperCase();
+    return prefix ? `${prefix}.${name}` : name;
   });
-  public numberField = new EsfsFormControlNumber(null, { required: false });
-  public subForm!: EsfsFormGroup;
 
-  private destroyRef = inject(DestroyRef);
+  /** Internal sub-form model */
+  readonly subModel = signal<PhoneSubModel>({
+    countryCode: '+32',
+    localNumber: null,
+  });
 
-  protected override setup(): void {
-    super.setup();
+  /** FieldTree for sub-fields */
+  readonly subFields = form(this.subModel, (s) => {
+    disabled(s.countryCode, () => this.fieldState().disabled());
+    disabled(s.localNumber, () => this.fieldState().disabled());
+  });
 
-    this.subForm = new EsfsFormGroup(
-      {
-        code: this.codeField,
-        number: this.numberField,
-      },
-      {},
-      this.control.keyPrefix(),
-      false
-    );
+  /** Country code dropdown meta */
+  readonly countryCodeMeta = computed<IEsfsDropdownMeta<string>>(() => ({
+    fieldType: 'dropdown',
+    label: false,
+    placeholder: false,
+    options: esfsPhoneCountries.map((c) => ({
+      label: `COUNTRY.${c.code}`,
+      value: c.number,
+    })),
+  }));
 
-    this.mapValueToFields(this.control.value);
+  /** Local number meta */
+  readonly localNumberMeta = computed<IEsfsFieldMeta>(() => ({
+    fieldType: 'text',
+    label: false,
+    placeholder: this.resolvedPlaceholder(),
+  }));
 
-    this.control.valueChanges
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((value) => {
-        this.mapValueToFields(value);
+  constructor() {
+    super();
+    this._initValueSync();
+
+    // Sync outer value → sub-fields (one-way: for init & external changes)
+    effect(() => {
+      const v = this.value();
+      untracked(() => {
+        const [code, num] = v ? v.split('/') : ['+32', ''];
+        this.subModel.set({
+          countryCode: code || '+32',
+          localNumber: num || null,
+        });
       });
-
-    this.codeField.valueChanges
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => {
-        this.control.setValue(this.mapFieldsToValue(), { emitEvent: false });
-        this.control.markAsTouched();
-        this.control.markAsDirty();
-        this.control.updateValueAndValidity({ emitEvent: false });
-        this.handleChange(this.control.value);
-      });
-
-    this.numberField.valueChanges
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => {
-        this.control.setValue(this.mapFieldsToValue(), { emitEvent: false });
-        this.control.markAsTouched();
-        this.control.markAsDirty();
-        this.control.updateValueAndValidity({ emitEvent: false });
-        this.handleChange(this.control.value);
-      });
+    });
   }
 
-  private mapValueToFields(value: string | null): void {
-    const [code, number] = value ? value.split('/') : ['', ''];
-
-    this.codeField.setValue(code || '+32');
-    this.numberField.setValue(number ? Number(number) : null);
-    console.log(code || '+32');
-  }
-
-  private mapFieldsToValue(): string {
-    const code = this.codeField.value ? `${this.codeField.value}/` : '';
-
-    return `${code}${this.numberField.value}`;
-  }
-
-  handleChange(value: string | null): void {
-    this.esfsChange.emit(value);
+  handleSubFieldChange(): void {
+    const countryCode = this.subFields.countryCode().value() as string | null;
+    const localNumber = this.subFields.localNumber().value() as string | null;
+    const composed = localNumber ? `${countryCode ?? ''}/${localNumber}` : null;
+    this.value.set(composed);
+    this.esfsChange.emit(composed);
   }
 
   handleBlur(): void {

@@ -6,7 +6,7 @@
     "outDir": "./dist/out-tsc",
     "paths": {
       "es-form-system": [
-        "./dist/es-form-system"
+        "./projects/es-form-system/src/public-api.ts"
       ]
     },
     "strict": true,

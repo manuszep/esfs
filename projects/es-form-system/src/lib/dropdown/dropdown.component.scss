@@ -13,6 +13,7 @@
       @include layout.esfs-layout-block;
       width: 100%;
       text-align: left;
+      padding-right: calc(var(--esfs-spacing-horizontal) * 6);
 
       &:focus {
         --esfs-color-text: var(--esfs-color-focus);
@@ -31,7 +32,7 @@
 
     &__icon {
       position: absolute;
-      right: var(--esfs-spacing-horizontal);
+      right: 0;
       top: var(--esfs-spacing);
       pointer-events: none;
       opacity: .5;

@@ -1,4 +1,4 @@
-@import "./variables";
+@use "./variables";
 
 /* Local icon font */
 @font-face {
@@ -26,15 +26,15 @@
 
 // Typography
 body {
-  font-family: $font-family;
-  font-size: $font-size;
+  font-family: variables.$font-family;
+  font-size: variables.$font-size;
   font-weight: 400;
   line-height: 28px;
 }
 
 h1 {
-  font-size: $font-size * 2;
-  margin: $spacing-large 0 $spacing-medium;
+  font-size: variables.$font-size * 2;
+  margin: variables.$spacing-large 0 variables.$spacing-medium;
 
   @media print {
     margin-top: 0;
@@ -42,7 +42,7 @@ h1 {
 }
 
 .cadrart-amount {
-  color: rgba($color-text-light, 0.75);
+  color: rgba(variables.$color-text-light, 0.75);
   font-size: 0.8em;
 
   @media print {
@@ -50,7 +50,7 @@ h1 {
   }
 
   &__units {
-    color: $color-text-light;
+    color: variables.$color-text-light;
     font-size: 1.25em;
 
     @media print {
@@ -59,7 +59,7 @@ h1 {
   }
 
   &__decimals {
-    color: $color-text-light;
+    color: variables.$color-text-light;
 
     @media print {
       color: #000;

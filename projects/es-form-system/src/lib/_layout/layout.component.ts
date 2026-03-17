@@ -28,10 +28,12 @@ export class EsfsLayoutComponent {
   @Input() multiFields = false;
 
   @Input() disabled = false;
+  @Input() required = false;
   @Input() hasError = false;
+  @Input() errorMessage?: string;
 
   @Input()
   set value(value: unknown) {
-    this.hasValue = !!value;
+    this.hasValue = value !== null && value !== undefined && value !== '';
   }
 }

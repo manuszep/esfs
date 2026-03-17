@@ -8,6 +8,21 @@
   box-shadow: 0 0 10px rgba(#000, .1), 0 2px 20px rgba(#000, .1);
 }
 
+.actions {
+  margin-bottom: 2rem;
+  
+  .row {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    
+    button {
+      padding: 0.5rem 1rem;
+      cursor: pointer;
+    }
+  }
+}
+
 code, pre {
   margin: 0;
   padding: 0;

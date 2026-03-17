@@ -1,43 +1,54 @@
 <esfs-layout
   class="esfs-field-dropdown"
-  [class.esfs-field-dropdown--searchable]="control.searchable()"
-  [class.esfs-field-dropdown--has-search]="control.searchable() && searchForm.get('search')?.value && filteredOptions().length > 0"
-  [id]="control.guid"
-  [disabled]="control.disabled"
-  [iconBefore]="control.iconBefore()"
-  [iconAfter]="control.iconAfter()"
-  [label]="control.label() ? label() : ''"
-  [textBefore]="control.textBefore() ? textBefore() : ''"
-  [textAfter]="control.textAfter() ? textAfter() : ''"
-  [hasError]="!!error()"
-  [value]="control.value"
-  >
+  [class.esfs-field-dropdown--searchable]="searchable()"
+  [class.esfs-field-dropdown--has-search]="searchable() && searchText() && filteredOptions().length > 0"
+  [id]="name()"
+  [disabled]="fieldState().disabled()"
+  [iconBefore]="iconBefore()"
+  [iconAfter]="iconAfter()"
+  [label]="resolvedLabel() | translate"
+  [textBefore]="showTextBefore() ? textBeforeLabel() : ''"
+  [textAfter]="showTextAfter() ? textAfterLabel() : ''"
+  [required]="meta().required ?? false"
+  [hasError]="showError()"
+  [errorMessage]="errorMessage()"
+  [value]="$any(value())"
+>
   <div class="esfs-field-dropdown__control">
-    <div class="esfs-field-dropdown__control__selection">
-      @if (!searchForm.get('search')?.value && control.placeholder() && control.searchable()) {
-        <span class="esfs-field-dropdown__control__selection__placeholder">{{ placeholder() | translate }}</span>
-      }
-    </div>
-    @if (control.searchable()) {
-      <input
-        [id]="control.guid"
-        type="text"
-        [formControl]="searchControl"
-        (input)="handleSearchInput()"
-        (blur)="handleBlur()">
-    } @else {
-      <button class="esfs-field-dropdown__control__value" tabindex="0">{{ selectedValue() !== '' ? selectedValue() : 'Select' }}</button>
+    @if (!searchText() && showPlaceholder() && searchable()) {
+      <div class="esfs-field-dropdown__control__selection">
+        <span class="esfs-field-dropdown__control__selection__placeholder">{{ resolvedPlaceholder() | translate }}</span>
+      </div>
     }
 
-    <span class="esfs-field-dropdown__control__icon material-symbols-outlined">{{ control.searchable() ? 'search' : 'expand_more' }}</span>
+    @if (searchable()) {
+      <input
+        [id]="name()"
+        type="text"
+        [value]="searchText()"
+        [disabled]="fieldState().disabled()"
+        (input)="handleSearch($any($event.target).value)"
+        (blur)="handleBlur()"
+      >
+    } @else {
+      <button [id]="name()" type="button" class="esfs-field-dropdown__control__value" tabindex="0" [disabled]="fieldState().disabled()">
+        {{ selectedLabel() !== '' ? selectedLabel() : (resolvedPlaceholder() | translate) }}
+      </button>
+    }
+
+    <span class="esfs-field-dropdown__control__icon material-symbols-outlined">
+      {{ searchable() ? 'search' : 'expand_more' }}
+    </span>
   </div>
+
   <ul class="esfs-field-dropdown__control__options">
     @for (option of filteredOptions(); track option.value) {
       <li
         class="esfs-field-dropdown__control__options__option"
-        [class.esfs-field-dropdown__control__options__option--selected]="control.value === option.value"
+        [class.esfs-field-dropdown__control__options__option--selected]="value() === option.value"
         [class.esfs-field-dropdown__control__options__option--spacer]="option.value === '---'"
-        (mousedown)="handleSelectOption(option)">
+        (mousedown)="handleSelectOption(option)"
+      >
         @if (option.value === '---') {
           <hr>
         } @else {

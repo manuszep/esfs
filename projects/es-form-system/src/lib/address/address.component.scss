@@ -6,8 +6,6 @@
     container-type: inline-size;
 
     .esfs-field-address__field {
-      display: block;
-
       &--street, &--city {
         flex-basis: 200px;
         flex-grow: 1;
@@ -25,10 +23,8 @@
 
     @container (min-width: 700px) {
       .esfs-field-address__field {
-        display: block;
-
         &--street, &--city {
-          flex-basis: 75%;
+          flex-basis: calc(75% - var(--esfs-spacing));
         }
 
         &--number, &--zip {

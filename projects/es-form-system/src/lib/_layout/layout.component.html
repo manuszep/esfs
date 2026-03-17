@@ -26,10 +26,14 @@
       class="esfs-layout__control__label"
         [class.esfs-layout__label--multi-fields]="multiFields"
         [for]="id">
-        {{ label | translate }}
+        {{ label | translate }}{{ required ? ' *' : '' }}
       </label>
     }
 
     <ng-content></ng-content>
+
+    @if (hasError && errorMessage) {
+      <span class="esfs-layout__error">{{ errorMessage }}</span>
+    }
   </div>
 </div>

@@ -1,22 +1,25 @@
 <esfs-layout
-  [id]="control.guid"
-  [disabled]="control.disabled"
-  [iconBefore]="control.iconBefore()"
-  [iconAfter]="control.iconAfter()"
-  [label]="control.label() ? label() : ''"
-  [textBefore]="control.textBefore() ? textBefore() : ''"
-  [textAfter]="control.textAfter() ? textAfter() : ''"
-  [hasError]="!!error()"
-  [value]="control.value"
-  >
+  [id]="name()"
+  [disabled]="fieldState().disabled()"
+  [iconBefore]="iconBefore()"
+  [iconAfter]="iconAfter()"
+  [label]="resolvedLabel() | translate"
+  [textBefore]="showTextBefore() ? textBeforeLabel() : ''"
+  [textAfter]="showTextAfter() ? textAfterLabel() : ''"
+  [required]="meta().required ?? false"
+  [hasError]="showError()"
+  [errorMessage]="errorMessage()"
+  [value]="value() ?? ''"
+>
   <input
-    [id]="control.guid"
+    [id]="name()"
     type="date"
     [min]="minDate()"
     [max]="maxDate()"
-    [formControl]="control"
-    [placeholder]="placeholder() | translate"
-    (change)="handleChange($any($event))"
-    (blur)="handleBlur()">
+    [value]="value() ?? ''"
+    [disabled]="fieldState().disabled()"
+    [placeholder]="resolvedPlaceholder() | translate"
+    (input)="value.set($any($event.target).value || null); handleChange()"
+    (blur)="handleBlur()"
+  >
 </esfs-layout>
-

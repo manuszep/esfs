@@ -1,25 +1,32 @@
-import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
+  effect,
+  model,
+  signal,
+  untracked,
   ViewEncapsulation,
 } from '@angular/core';
-import { ReactiveFormsModule } from '@angular/forms';
-
-import { EsfsFieldComponentBase } from '../_common/field.component';
-
-import {
-  EsfsFormControlAddressBase,
-  IEsfsFormControlAddressValue,
-} from './address.model';
+import { disabled, form } from '@angular/forms/signals';
 import { TranslateModule } from '@ngx-translate/core';
-import { EsfsTextComponent } from '../text';
-import { EsfsNumberComponent } from '../number';
-import { EsfsDropdownComponent } from '../dropdown';
-import { EsfsLayoutComponent } from '../_layout/layout.component';
 
-export class EsfsFormControlAddress extends EsfsFormControlAddressBase {
-  fieldComponent = EsfsAddressComponent;
+import { EsfsFieldBaseDirective } from '../_common/esfs-field-base.directive';
+import { EsfsLayoutComponent } from '../_layout/layout.component';
+import { IEsfsAddressMeta, IEsfsAddressValue } from './address.model';
+import { IEsfsFieldMeta } from '../_common/types';
+import { IEsfsDropdownMeta } from '../dropdown/dropdown.model';
+import { esfsPhoneCountries } from '../_common/countries';
+import { EsfsTextComponent } from '../text/text.component';
+import { EsfsNumberComponent } from '../number/number.component';
+import { EsfsDropdownComponent } from '../dropdown/dropdown.component';
+
+interface AddressSubModel {
+  street: string | null;
+  number: string | null;
+  city: string | null;
+  zip: number | null;
+  country: string | null;
 }
 
 @Component({
@@ -27,34 +34,111 @@ export class EsfsFormControlAddress extends EsfsFormControlAddressBase {
   templateUrl: './address.component.html',
   styleUrl: './address.component.scss',
   imports: [
-    CommonModule,
-    ReactiveFormsModule,
     TranslateModule,
+    EsfsLayoutComponent,
     EsfsTextComponent,
     EsfsNumberComponent,
     EsfsDropdownComponent,
-    EsfsLayoutComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
 })
-export class EsfsAddressComponent extends EsfsFieldComponentBase<
-  IEsfsFormControlAddressValue,
-  EsfsFormControlAddress
-> {
-  protected override setup(): void {
-    super.setup();
+export class EsfsAddressComponent extends EsfsFieldBaseDirective<IEsfsAddressValue | null> {
+  readonly value = model<IEsfsAddressValue | null>(null);
 
-    const prefix = `${this.control.keyPrefix()}.${this.name.toUpperCase()}`;
+  readonly fieldState = computed(() => this.field()());
+  readonly addressMeta = computed(() => this.meta() as IEsfsAddressMeta);
 
-    this.control.street.keyPrefix.set(prefix);
-    this.control.number.keyPrefix.set(prefix);
-    this.control.city.keyPrefix.set(prefix);
-    this.control.zip.keyPrefix.set(prefix);
-    this.control.country.keyPrefix.set(prefix);
+  /** Internal sub-form model */
+  readonly subModel = signal<AddressSubModel>({
+    street: null,
+    number: null,
+    city: null,
+    zip: null,
+    country: null,
+  });
+
+  /** FieldTree for sub-fields */
+  readonly subFields = form(this.subModel, (s) => {
+    disabled(s.street, () => this.fieldState().disabled());
+    disabled(s.number, () => this.fieldState().disabled());
+    disabled(s.city, () => this.fieldState().disabled());
+    disabled(s.zip, () => this.fieldState().disabled());
+    disabled(s.country, () => this.fieldState().disabled());
+  });
+
+  /** Sub-field translation key prefix: e.g. 'USER.ADDRESS' */
+  readonly subKeyPrefix = computed(() => {
+    const prefix = this.keyPrefix();
+    const name = this.name().toUpperCase();
+    return prefix ? `${prefix}.${name}` : name;
+  });
+
+  readonly countryOptions = computed(() =>
+    this.addressMeta().countryOptions ??
+    esfsPhoneCountries.map((c) => ({ label: `COUNTRY.${c.code}`, value: c.code }))
+  );
+
+  /** Sub-field meta: no labels, placeholders from translation keys */
+  readonly streetMeta = computed<IEsfsFieldMeta>(() => ({
+    fieldType: 'text',
+    label: false,
+    placeholder: this.subKeyPrefix() + '.STREET.PH',
+  }));
+
+  readonly numberMeta = computed<IEsfsFieldMeta>(() => ({
+    fieldType: 'text',
+    label: false,
+    placeholder: this.subKeyPrefix() + '.NUMBER.PH',
+  }));
+
+  readonly cityMeta = computed<IEsfsFieldMeta>(() => ({
+    fieldType: 'text',
+    label: false,
+    placeholder: this.subKeyPrefix() + '.CITY.PH',
+  }));
+
+  readonly zipMeta = computed<IEsfsFieldMeta>(() => ({
+    fieldType: 'number',
+    label: false,
+    placeholder: this.subKeyPrefix() + '.ZIP.PH',
+  }));
+
+  readonly countryMeta = computed<IEsfsDropdownMeta<string>>(() => ({
+    fieldType: 'dropdown',
+    label: false,
+    placeholder: this.subKeyPrefix() + '.COUNTRY.PH',
+    options: this.countryOptions(),
+  }));
+
+  constructor() {
+    super();
+    this._initValueSync();
+
+    // Sync outer value → sub-model (one-way: for init & external changes)
+    effect(() => {
+      const v = this.value();
+      untracked(() => {
+        this.subModel.set({
+          street: v?.street ?? null,
+          number: v?.number ?? null,
+          city: v?.city ?? null,
+          zip: v?.zip ?? null,
+          country: v?.country ?? null,
+        });
+      });
+    });
   }
 
-  handleChange(value: IEsfsFormControlAddressValue): void {
-    this.esfsChange.emit(value);
+  handleSubFieldChange(): void {
+    const composed: IEsfsAddressValue = {
+      street: this.subFields.street().value() as string | null,
+      number: this.subFields.number().value() as string | null,
+      city: this.subFields.city().value() as string | null,
+      zip: this.subFields.zip().value() as number | null,
+      country: this.subFields.country().value() as string | null,
+    };
+    this.value.set(composed);
+    this.esfsChange.emit(composed);
   }
 }
